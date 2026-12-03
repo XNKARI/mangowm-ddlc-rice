@@ -2,6 +2,9 @@
 
 My MangoWM desktop setup with Yuri, Natsuki, Sayori, and Monika themes. It includes MangoWM, Waybar, Rofi, Alacritty, Fish, Cava, Fastfetch, GTK settings, scripts, and wallpaper files.
 
+## Rice Showcase
+https://github.com/user-attachments/assets/97ae4d7b-25ad-4b96-a82e-8a87a7a13cf6
+
 ## Install
 
 Run these commands in a terminal on the computer where you want to install the config:
