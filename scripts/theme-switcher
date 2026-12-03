@@ -1,0 +1,147 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+THEME_ROOT="$HOME/.config/theme-switcher"
+MANGO_CONFIG="$HOME/.config/mango/config.conf"
+STATE_FILE="$THEME_ROOT/current"
+
+theme="${1:-menu}"
+current="$(cat "$STATE_FILE" 2>/dev/null || echo yuri)"
+
+if [[ "$theme" == drun ]]; then
+    exec rofi -no-config -show drun -display-drun "" -show-icons -theme "$THEME_ROOT/themes/$current/drun.rasi"
+fi
+
+if [[ "$theme" == menu ]]; then
+    choice="$(
+        {
+            printf 'Yuri\0icon\x1f%s\n' "$HOME/Pictures/Wallpapers/Yuri.png"
+            printf 'Natsuki\0icon\x1f%s\n' "$HOME/Pictures/Wallpapers/Natsuki.png"
+            printf 'Sayori\0icon\x1f%s\n' "$HOME/Pictures/Wallpapers/Sayori.png"
+            printf 'Monika\0icon\x1f%s\n' "$HOME/Pictures/Wallpapers/Monika.png"
+        } | rofi -no-config -dmenu -show-icons -theme "$THEME_ROOT/themes/$current/theme-select.rasi" || true
+    )"
+    case "$choice" in
+        Yuri) theme=yuri ;;
+        Natsuki) theme=natsuki ;;
+        Sayori) theme=sayori ;;
+        Monika) theme=monika ;;
+        *) exit 0 ;;
+    esac
+fi
+
+case "$theme" in
+    yuri|natsuki|sayori|monika) ;;
+    *) echo "Usage: theme-switcher [menu|drun|yuri|natsuki|sayori|monika]" >&2; exit 2 ;;
+esac
+
+theme_dir="$THEME_ROOT/themes/$theme"
+case "$theme" in
+    yuri) wallpaper="$HOME/Pictures/Wallpapers/Yuri.png" ;;
+    natsuki) wallpaper="$HOME/Pictures/Wallpapers/Natsuki.png" ;;
+    sayori) wallpaper="$HOME/Pictures/Wallpapers/Sayori.png" ;;
+    monika) wallpaper="$HOME/Pictures/Wallpapers/Monika.png" ;;
+esac
+
+replace_key() {
+    local key="$1" value="$2"
+    sed -i -E "s|^${key}=.*|${key}=${value}|" "$MANGO_CONFIG"
+}
+
+if ! command -v awww >/dev/null 2>&1; then
+    echo "awww is not installed. Run: sudo pacman -S awww" >&2
+    exit 1
+fi
+sed -i -E "s|^exec_once=sh -c 'sleep 1; awww img .*|exec_once=sh -c 'sleep 1; awww img $wallpaper --transition-type fade --transition-duration 0.6'|" "$MANGO_CONFIG"
+while IFS='=' read -r key value; do
+    [[ -z "$key" ]] || replace_key "$key" "$value"
+done < "$theme_dir/colors"
+
+alacritty_tmp="$HOME/.config/alacritty/alacritty.toml.tmp"
+sed '/^\[colors/,$d' "$HOME/.config/alacritty/alacritty.toml" > "$alacritty_tmp"
+sed -n '/^\[colors\./,$p' "$theme_dir/alacritty.toml" >> "$alacritty_tmp"
+mv "$alacritty_tmp" "$HOME/.config/alacritty/alacritty.toml"
+
+# Apply every color immediately to all already-open Alacritty windows.
+alacritty_options=()
+section=""
+while IFS= read -r line; do
+    if [[ "$line" =~ ^\[([^]]+)\]$ ]]; then
+        section="${BASH_REMATCH[1]}"
+    elif [[ "$section" == colors.* && "$line" =~ ^([a-z_]+)[[:space:]]*=[[:space:]]*\"([^\"]+)\" ]]; then
+        alacritty_options+=("${section}.${BASH_REMATCH[1]}=\"${BASH_REMATCH[2]}\"")
+    fi
+done < "$theme_dir/alacritty.toml"
+if command -v alacritty >/dev/null 2>&1 && ((${#alacritty_options[@]})); then
+    # Mango can start separate Alacritty processes, each with its own IPC
+    # socket. Update every instance so a cmatrix running in any window gets
+    # the new ANSI palette, rather than only whichever socket Alacritty picks
+    # by default.
+    runtime_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+    socket_dir="$runtime_dir/alacritty"
+    updated_sockets=0
+    if [[ -d "$socket_dir" ]]; then
+        for socket in "$socket_dir"/alacritty-*.sock; do
+            [[ -S "$socket" ]] || continue
+            if alacritty msg --socket "$socket" config -w -1 "${alacritty_options[@]}" >/dev/null 2>&1; then
+                updated_sockets=$((updated_sockets + 1))
+            fi
+        done
+    fi
+    # Keep compatibility with custom socket paths and older Alacritty setups.
+    if ((updated_sockets == 0)); then
+        alacritty msg config -w -1 "${alacritty_options[@]}" >/dev/null 2>&1 || true
+    fi
+fi
+
+cp "$theme_dir/waybar.css" "$HOME/.config/waybar/style.css"
+mkdir -p "$HOME/.config/rofi"
+cp "$theme_dir/drun.rasi" "$HOME/.config/rofi/config.rasi"
+cp "$theme_dir/fish.fish" "$THEME_ROOT/fish.fish"
+
+# Update Fastfetch's existing color roles without replacing the user's layout.
+declare -A ff_palette=()
+while IFS='=' read -r role hex; do
+    [[ -z "$role" ]] || ff_palette["$role"]="$hex"
+done < "$theme_dir/fastfetch.colors"
+to_ansi() {
+    local hex="${1#\#}"
+    printf '38;2;%d;%d;%d' "$((16#${hex:0:2}))" "$((16#${hex:2:2}))" "$((16#${hex:4:2}))"
+}
+export FF_LOGO="$(to_ansi "${ff_palette[logo]}")"
+export FF_TITLE="$(to_ansi "${ff_palette[title]}")"
+export FF_ACCENT="$(to_ansi "${ff_palette[accent]}")"
+export FF_OUTPUT="$(to_ansi "${ff_palette[output]}")"
+export FF_MUTED="$(to_ansi "${ff_palette[muted]}")"
+perl -i -pe '
+    s/("1"\s*:\s*")[^"]+/$1.$ENV{FF_LOGO}/e;
+    s/("2"\s*:\s*")[^"]+/$1.$ENV{FF_LOGO}/e;
+    s/("title"\s*:\s*")[^"]+/$1.$ENV{FF_TITLE}/e;
+    s/("keys"\s*:\s*")[^"]+/$1.$ENV{FF_ACCENT}/e;
+    s/("output"\s*:\s*")[^"]+/$1.$ENV{FF_OUTPUT}/e;
+    s/("separator"\s*:\s*")(38;2;)[^"]+/$1.$ENV{FF_MUTED}/e;
+    s/("outputColor"\s*:\s*")[^"]+/$1.$ENV{FF_MUTED}/e;
+' "$HOME/.config/fastfetch/config.jsonc"
+
+# Redraw already-visible fish prompts so username and hostname recolor now.
+pkill -WINCH -x fish 2>/dev/null || true
+
+# Cava reads this theme by default; reload the full config in running instances.
+mkdir -p "$HOME/.config/cava/themes"
+cp "$theme_dir/cava" "$HOME/.config/cava/themes/$theme"
+sed -i -E "s|^[;[:space:]]*theme = '.*'|theme = '$theme'|" "$HOME/.config/cava/config"
+pkill -USR1 -x cava 2>/dev/null || true
+printf '%s\n' "$theme" > "$STATE_FILE"
+
+if ! pgrep -x awww-daemon >/dev/null 2>&1; then
+    awww-daemon >/dev/null 2>&1 &
+    sleep 0.15
+fi
+awww img "$wallpaper" --transition-type fade --transition-duration 0.6 >/dev/null 2>&1
+pkill -USR2 -x waybar 2>/dev/null || waybar >/dev/null 2>&1 &
+
+if [[ -n "${MANGO_INSTANCE_SIGNATURE:-}" ]]; then
+    mmsg dispatch reload_config >/dev/null 2>&1 || true
+fi
+
+echo "Theme: $theme"

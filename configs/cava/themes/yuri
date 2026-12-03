@@ -1,0 +1,8 @@
+[color]
+background = 'default'
+gradient = 1
+gradient_color_1 = '#6e52a3'
+gradient_color_2 = '#9d7bd8'
+gradient_color_3 = '#d6c2f5'
+gradient_color_4 = '#f2edfa'
+blend_direction = 'up'

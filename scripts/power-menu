@@ -1,0 +1,400 @@
+#!/usr/bin/env python3
+import os
+import shutil
+import subprocess
+
+import cairo
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Gdk", "4.0")
+from gi.repository import Gdk, Gio, GLib, Gtk
+
+
+PALETTES = {
+    "yuri": {"background": "#301b50", "foreground": "#e9ddf5", "muted": "#a98bd0", "accent": "#9d7bd8"},
+    "natsuki": {"background": "#321a20", "foreground": "#fff1dc", "muted": "#d89aa8", "accent": "#ef7d9d"},
+    "sayori": {"background": "#171f30", "foreground": "#f0f4ff", "muted": "#a5b6dc", "accent": "#7599ef"},
+    "monika": {"background": "#17231d", "foreground": "#e5f7ed", "muted": "#9dc9b0", "accent": "#63d39a"},
+}
+
+ACTIONS = [
+    ("Lock", "lock"),
+    ("Shutdown", "shutdown"),
+    ("Suspend", "suspend"),
+    ("Reboot", "reboot"),
+    ("Logout", "logout"),
+    ("Hibernate", "hibernate"),
+]
+
+
+def active_palette():
+    state_path = os.path.expanduser("~/.config/theme-switcher/current")
+    try:
+        with open(state_path, encoding="utf-8") as state_file:
+            name = state_file.read().strip().lower()
+    except OSError:
+        name = "yuri"
+    return PALETTES.get(name, PALETTES["yuri"])
+
+
+def rgba(hex_color, alpha):
+    value = hex_color.lstrip("#")
+    red, green, blue = (int(value[i:i + 2], 16) for i in (0, 2, 4))
+    return f"rgba({red}, {green}, {blue}, {alpha})"
+
+
+def stylesheet(palette):
+    return f"""
+    window.power-window {{
+        background-color: {rgba(palette['background'], 0.62)};
+        color: {palette['foreground']};
+    }}
+    .power-root {{ background-color: transparent; padding: 48px; }}
+    .power-grid {{ background-color: transparent; }}
+    button.power-tile {{
+        min-width: 250px;
+        min-height: 170px;
+        padding: 24px;
+        color: {palette['foreground']};
+        background-color: rgba(5, 15, 14, 0.78);
+        border: 1px solid {rgba(palette['accent'], 0.24)};
+        border-radius: 22px;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+        transition: transform 180ms ease-out,
+                    background-color 180ms ease-out,
+                    border-color 180ms ease-out,
+                    box-shadow 180ms ease-out;
+    }}
+    button.power-tile:hover,
+    button.power-tile:focus {{
+        color: {palette['foreground']};
+        background-color: {rgba(palette['accent'], 0.24)};
+        border-color: {palette['accent']};
+        box-shadow: 0 14px 34px {rgba(palette['accent'], 0.22)};
+        transform: scale(1.035);
+    }}
+    .power-icon {{
+        color: {palette['accent']};
+        min-width: 188px;
+        min-height: 160px;
+        transition: transform 180ms ease-out, color 180ms ease-out;
+    }}
+    button.power-tile:hover .power-icon,
+    button.power-tile:focus .power-icon {{
+        color: {palette['foreground']};
+        transform: scale(1.16);
+    }}
+    .power-label {{
+        color: {palette['foreground']};
+        font-family: "JetBrainsMono Nerd Font";
+        font-size: 21px;
+        font-weight: 600;
+    }}
+    .power-message {{ color: {palette['muted']}; font-size: 14px; }}
+    """
+
+
+def adaptive_window_size():
+    width, height = monitor_size()
+    return round(width * 0.90), round(height * 0.86)
+
+
+def monitor_size():
+    display = Gdk.Display.get_default()
+    if display is not None:
+        monitors = display.get_monitors()
+        if monitors.get_n_items() > 0:
+            geometry = monitors.get_item(0).get_geometry()
+            return geometry.width, geometry.height
+    return 1280, 720
+
+
+def adaptive_icon_size():
+    width, height = monitor_size()
+    return min(280, max(140, round(min(width * 0.10, height * 0.15))))
+
+
+def adaptive_columns():
+    width, _height = monitor_size()
+    if width < 720:
+        return 1
+    if width < 1450:
+        return 2
+    return 3
+
+
+def rounded_rectangle(cr, x, y, width, height, radius):
+    cr.new_sub_path()
+    cr.arc(x + width - radius, y + radius, radius, -1.5708, 0)
+    cr.arc(x + width - radius, y + height - radius, radius, 0, 1.5708)
+    cr.arc(x + radius, y + height - radius, radius, 1.5708, 3.1416)
+    cr.arc(x + radius, y + radius, radius, 3.1416, 4.7124)
+    cr.close_path()
+
+
+class PowerMenu(Gtk.Application):
+    def __init__(self):
+        super().__init__(
+            application_id="local.mangowm.PowerMenu",
+            flags=Gio.ApplicationFlags.NON_UNIQUE,
+        )
+        self.window = None
+        self.buttons = []
+        self.message = None
+        self.current_index = 0
+        self.held = False
+        self.columns = adaptive_columns()
+        self.rows = (len(ACTIONS) + self.columns - 1) // self.columns
+
+    def do_activate(self):
+        if self.window is not None:
+            self.window.present()
+            return
+
+        self.hold()
+        self.held = True
+
+        provider = Gtk.CssProvider()
+        provider.load_from_data(stylesheet(active_palette()).encode("utf-8"))
+        Gtk.StyleContext.add_provider_for_display(
+            Gdk.Display.get_default(),
+            provider,
+            Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
+        )
+
+        self.window = Gtk.ApplicationWindow(application=self)
+        self.window.set_title("Power menu")
+        self.window.set_decorated(False)
+        self.window.set_default_size(*adaptive_window_size())
+        self.window.add_css_class("power-window")
+
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        root.add_css_class("power-root")
+
+        grid = Gtk.Grid()
+        grid.add_css_class("power-grid")
+        grid.set_column_homogeneous(True)
+        grid.set_row_homogeneous(True)
+        grid.set_column_spacing(22)
+        grid.set_row_spacing(22)
+        grid.set_hexpand(True)
+        grid.set_vexpand(True)
+        root.append(grid)
+
+        self.message = Gtk.Label(label="")
+        self.message.add_css_class("power-message")
+        self.message.set_visible(False)
+        root.append(self.message)
+
+        for index, (label, action) in enumerate(ACTIONS):
+            button = Gtk.Button()
+            button.add_css_class("power-tile")
+            button.set_hexpand(True)
+            button.set_vexpand(True)
+            button.set_focusable(True)
+            button.set_tooltip_text(label)
+            button.set_cursor_from_name("pointer")
+
+            content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24)
+            content.set_halign(Gtk.Align.CENTER)
+            content.set_valign(Gtk.Align.CENTER)
+            if action == "reboot":
+                # Use the font's standard clockwise-arrow glyph here; a hand-
+                # drawn arrowhead kept looking like a broken open circle.
+                icon = Gtk.Label(label="↻")
+                icon.set_markup(
+                    f'<span font_family="Noto Sans" font_size="{adaptive_icon_size() * 1024}">↻</span>'
+                )
+                icon.set_size_request(adaptive_icon_size(), adaptive_icon_size())
+                icon.set_xalign(0.5)
+                icon.set_yalign(0.5)
+            else:
+                icon = Gtk.DrawingArea()
+                icon.set_content_width(adaptive_icon_size())
+                icon.set_content_height(adaptive_icon_size())
+                icon.set_draw_func(self.draw_icon, action)
+            icon.add_css_class("power-icon")
+            icon.set_halign(Gtk.Align.CENTER)
+            icon.set_valign(Gtk.Align.CENTER)
+            text = Gtk.Label(label=label)
+            text.add_css_class("power-label")
+            content.append(icon)
+            content.append(text)
+            button.set_child(content)
+            button.connect("clicked", self.on_action, action)
+            button.connect("notify::has-focus", self.on_focus_changed, index)
+
+            motion = Gtk.EventControllerMotion()
+            motion.connect("enter", self.on_pointer_enter, button, index)
+            button.add_controller(motion)
+
+            grid.attach(button, index % self.columns, index // self.columns, 1, 1)
+            self.buttons.append(button)
+
+        key_controller = Gtk.EventControllerKey()
+        key_controller.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+        key_controller.connect("key-pressed", self.on_key_pressed)
+        self.window.add_controller(key_controller)
+        self.window.connect("close-request", self.on_window_close_request)
+        self.window.set_child(root)
+        self.window.present()
+        GLib.idle_add(self.focus_first)
+
+    def on_window_close_request(self, _window):
+        if self.held:
+            self.held = False
+            self.release()
+        self.quit()
+        return False
+
+    def focus_first(self):
+        if self.buttons:
+            self.buttons[0].grab_focus()
+        return GLib.SOURCE_REMOVE
+
+    def on_focus_changed(self, button, _property, index):
+        if button.has_focus():
+            self.current_index = index
+
+    def on_pointer_enter(self, _controller, _x, _y, button, index):
+        self.current_index = index
+        button.grab_focus()
+
+    def draw_icon(self, area, cr, width, height, action):
+        palette = active_palette()
+        tile = area.get_parent().get_parent()
+        state = tile.get_state_flags()
+        highlighted = tile.has_focus() or bool(state & Gtk.StateFlags.PRELIGHT)
+        color = palette["foreground"] if highlighted else palette["accent"]
+        rgb = tuple(int(color[index:index + 2], 16) / 255 for index in (1, 3, 5))
+
+        cr.save()
+        scale = min(width, height) / 128
+        cr.translate((width - 128 * scale) / 2, (height - 128 * scale) / 2)
+        cr.scale(scale, scale)
+        cr.set_source_rgba(*rgb, 1)
+        cr.set_line_width(7)
+        cr.set_line_cap(cairo.LINE_CAP_ROUND)
+        cr.set_line_join(cairo.LINE_JOIN_ROUND)
+
+        if action == "lock":
+            cr.move_to(40, 61)
+            cr.line_to(40, 47)
+            cr.curve_to(40, 17, 88, 17, 88, 47)
+            cr.line_to(88, 61)
+            cr.stroke()
+            rounded_rectangle(cr, 27, 61, 74, 52, 9)
+            cr.stroke()
+            cr.arc(64, 81, 4, 0, 6.2832)
+            cr.stroke()
+            cr.move_to(64, 85)
+            cr.line_to(64, 98)
+            cr.stroke()
+        elif action == "shutdown":
+            cr.arc(64, 66, 42, -0.7854, 3.9270)
+            cr.stroke()
+            cr.move_to(64, 17)
+            cr.line_to(64, 64)
+            cr.stroke()
+        elif action == "suspend":
+            cr.arc(64, 64, 46, 0, 6.2832)
+            cr.stroke()
+            cr.move_to(53, 43)
+            cr.line_to(53, 85)
+            cr.move_to(75, 43)
+            cr.line_to(75, 85)
+            cr.stroke()
+        elif action == "logout":
+            rounded_rectangle(cr, 26, 19, 50, 90, 5)
+            cr.stroke()
+            cr.move_to(50, 64)
+            cr.line_to(108, 64)
+            cr.move_to(88, 43)
+            cr.line_to(109, 64)
+            cr.line_to(88, 85)
+            cr.stroke()
+        elif action == "hibernate":
+            cr.move_to(79, 20)
+            cr.curve_to(51, 19, 30, 39, 30, 64)
+            cr.curve_to(30, 90, 51, 109, 76, 106)
+            cr.curve_to(89, 104, 100, 96, 106, 84)
+            cr.curve_to(84, 89, 62, 73, 60, 53)
+            cr.curve_to(58, 39, 66, 27, 79, 20)
+            cr.close_path()
+            cr.stroke()
+            cr.move_to(96, 30)
+            cr.line_to(108, 30)
+            cr.line_to(96, 43)
+            cr.line_to(108, 43)
+            cr.stroke()
+
+        cr.restore()
+
+    def on_key_pressed(self, _controller, keyval, _keycode, _state):
+        if keyval == Gdk.KEY_Escape:
+            self.window.close()
+            self.quit()
+            return True
+
+        row, column = divmod(self.current_index, self.columns)
+        if keyval == Gdk.KEY_Left:
+            column = (column - 1) % self.columns
+        elif keyval == Gdk.KEY_Right:
+            column = (column + 1) % self.columns
+        elif keyval == Gdk.KEY_Up:
+            row = (row - 1) % self.rows
+        elif keyval == Gdk.KEY_Down:
+            row = (row + 1) % self.rows
+        elif keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_space):
+            self.buttons[self.current_index].emit("clicked")
+            return True
+        else:
+            return False
+
+        self.current_index = row * self.columns + column
+        self.buttons[self.current_index].grab_focus()
+        return True
+
+    def on_action(self, _button, action):
+        commands = {
+            "shutdown": ["systemctl", "poweroff"],
+            "suspend": ["systemctl", "suspend"],
+            "reboot": ["systemctl", "reboot"],
+            "logout": ["mmsg", "dispatch", "quit"],
+            "hibernate": ["systemctl", "hibernate"],
+        }
+
+        if action == "lock":
+            command = next(
+                (shutil.which(name) for name in ("gtklock", "swaylock", "waylock", "hyprlock") if shutil.which(name)),
+                None,
+            )
+            if command is None:
+                self.show_message("Install a Wayland screen locker to use Lock")
+                return
+            argv = [command]
+        else:
+            argv = commands[action]
+            executable = shutil.which(argv[0])
+            if executable is None:
+                self.show_message(f"Command not found: {argv[0]}")
+                return
+            argv[0] = executable
+
+        try:
+            subprocess.Popen(argv, start_new_session=True)
+        except OSError as error:
+            self.show_message(str(error))
+            return
+
+        self.window.close()
+        self.quit()
+
+    def show_message(self, text):
+        self.message.set_text(text)
+        self.message.set_visible(True)
+
+
+if __name__ == "__main__":
+    PowerMenu().run(None)

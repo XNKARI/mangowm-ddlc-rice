@@ -1,0 +1,48 @@
+{
+  "layer": "top",
+  "position": "top",
+   "height": 34,
+  "margin-top": 10,
+  "margin-left": 60,
+  "margin-right": 60,
+  "spacing": 20,
+
+  "modules-left": [
+    "ext/workspaces"
+  ],
+  "modules-center": [
+    "clock"
+  ],
+  "modules-right": [
+    "custom/power"
+  ],
+
+    "ext/workspaces": {
+    "format": "{icon}",
+    "format-icons": {
+        "1": "1",
+        "2": "2",
+        "3": "3",
+        "4": "4"
+    },
+    "ignore-hidden": true,
+    "on-click": "activate",
+    "sort-by-id": true,
+    "persistent-workspaces": {
+      "*": 5
+    }
+  },
+
+  "clock": {
+    "format": "{:%d.%m.%Y  |  %H:%M}",
+    "tooltip-format": "<tt>{calendar}</tt>"
+  },
+
+  "custom/power": {
+    "exec": "printf ''",
+    "interval": "once",
+    "format": "{}",
+    "tooltip": false,
+    "on-click": "sh -c '$HOME/.local/bin/power-menu'"
+  }
+}

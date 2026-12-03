@@ -1,0 +1,17 @@
+configuration { font: "JetBrainsMono Nerd Font 11"; display-drun: ""; show-icons: true; }
+* { bg: #141f1bf5; panel: #233a30; fg: #e5f7ed; muted: #9dc9b0; accent: #a6e8c1; border: #4a9b74; selected: #317b58; }
+window { background-color: #141f1bf5; border: 2px; border-color: #4a9b74; border-radius: 10px; width: 28%; height: 42%; }
+mainbox { background-color: #141f1bf5; padding: 11px; children: [ inputbar, listview ]; }
+inputbar { background-color: #233a30; text-color: #e5f7ed; padding: 9px 11px; border: 1px; border-color: #4a9b74; border-radius: 7px; children: [ prompt, entry ]; }
+prompt { background-color: transparent; text-color: #a6e8c1; font: "JetBrainsMono Nerd Font 13"; padding: 0 16px 0 0; }
+textbox-prompt-colon { enabled: false; text-color: #a6e8c1; }
+entry { text-color: #e5f7ed; background-color: #233a30; cursor-color: #a6e8c1; placeholder: "Поиск приложений…"; placeholder-color: #9dc9b0; }
+listview { background-color: #141f1bf5; lines: 8; columns: 1; spacing: 3px; padding: 8px 0 0; separator-color: transparent; border: 0; scrollbar: true; }
+scrollbar { handle-width: 6px; handle-color: #4a9b74; background-color: #1b2b24; }
+element { padding: 6px 8px; border-radius: 6px; background-color: transparent; text-color: #e5f7ed; }
+element normal, element normal.normal, element alternate, element alternate.normal { background-color: transparent; text-color: #e5f7ed; }
+element selected, element selected.normal, element selected.active { background-color: #317b58; text-color: #ffffff; }
+element-icon { size: 1.2em; vertical-align: 0.5; background-color: transparent; }
+element-text { background-color: transparent; text-color: #e5f7ed; vertical-align: 0.5; }
+element-text normal.normal { text-color: #e5f7ed; }
+element-text selected, element-text selected.normal { text-color: #ffffff; }

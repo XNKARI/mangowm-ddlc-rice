@@ -1,0 +1,29 @@
+[colors.primary]
+background = "#17231d"
+foreground = "#e5f7ed"
+dim_foreground = "#9dc9b0"
+bright_foreground = "#ffffff"
+[colors.cursor]
+text = "#17231d"
+cursor = "#a6e8c1"
+[colors.selection]
+text = "#ffffff"
+background = "#317b58"
+[colors.normal]
+black = "#17231d"
+red = "#d75b6d"
+green = "#63d39a"
+yellow = "#d8c46b"
+blue = "#7d9bb5"
+magenta = "#a184b5"
+cyan = "#70b8a0"
+white = "#c9ded1"
+[colors.bright]
+black = "#43564b"
+red = "#f07882"
+green = "#8ad6a8"
+yellow = "#f0dc83"
+blue = "#a4bdd2"
+magenta = "#c4a6d2"
+cyan = "#9bdfc4"
+white = "#f4fff8"

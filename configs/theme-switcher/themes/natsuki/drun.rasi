@@ -1,0 +1,34 @@
+configuration { font: "JetBrainsMono Nerd Font 11"; display-drun: ""; show-icons: true; }
+
+* {
+    bg: #29171ef5;
+    panel: #4a2633;
+    fg: #fff8ef;
+    muted: #e4adba;
+    accent: #ffd0d9;
+    border: #ec91aa;
+    selected: #b95778;
+    separator: #ec91aa;
+    scrollbar-bg: #3b202b;
+}
+
+window { background-color: #29171ef5; border: 2px; border-color: #ec91aa; border-radius: 10px; width: 28%; height: 42%; }
+mainbox { background-color: #29171ef5; padding: 11px; children: [ inputbar, listview ]; }
+inputbar { background-color: #4a2633; text-color: #fff8ef; padding: 9px 11px; border: 1px; border-color: #ec91aa; border-radius: 7px; children: [ prompt, entry ]; }
+prompt { background-color: transparent; text-color: #ffd0d9; font: "JetBrainsMono Nerd Font 13"; padding: 0 16px 0 0; }
+textbox-prompt-colon { enabled: false; text-color: #ffd0d9; }
+entry { text-color: #fff8ef; background-color: #4a2633; cursor-color: #ffd0d9; placeholder: "Поиск приложений…"; placeholder-color: #e4adba; }
+listview { lines: 8; columns: 1; spacing: 3px; padding: 8px 0 0; background-color: #29171ef5; separator-color: transparent; border: 0; scrollbar: true; }
+scrollbar { handle-width: 6px; handle-color: #ec91aa; background-color: #3b202b; }
+element { padding: 6px 8px; border-radius: 6px; background-color: transparent; text-color: @fg; }
+element normal { background-color: transparent; text-color: #fff8ef; }
+element normal.normal { background-color: transparent; text-color: #fff8ef; }
+element alternate { background-color: transparent; text-color: #fff8ef; }
+element alternate.normal { background-color: transparent; text-color: #fff8ef; }
+element selected { background-color: @selected; text-color: #ffffff; }
+element selected.normal { background-color: #b95778; text-color: #ffffff; }
+element selected.active { background-color: #b95778; text-color: #ffffff; }
+element-icon { size: 1.2em; vertical-align: 0.5; background-color: transparent; }
+element-text { background-color: transparent; text-color: #fff8ef; vertical-align: 0.5; }
+element-text normal.normal { text-color: #fff8ef; }
+element-text selected, element-text selected.normal { text-color: #ffffff; }

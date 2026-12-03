@@ -1,0 +1,18 @@
+configuration { font: "JetBrainsMono Nerd Font 12"; }
+
+* {
+    bg: #2c1e4aee;
+    fg: #f2edfa;
+    accent: #d6c2f5;
+    border: #5c4191;
+}
+
+window { background-color: @bg; border: 2px; border-color: @border; border-radius: 8px; width: 40%; }
+mainbox { padding: 18px; children: [ inputbar, listview ]; }
+inputbar { background-color: #3b2860; text-color: @fg; padding: 10px; border-radius: 5px; }
+prompt { text-color: @accent; }
+entry { text-color: @fg; }
+listview { lines: 8; columns: 1; spacing: 6px; padding: 12px 0 0; }
+element { padding: 8px; border-radius: 4px; }
+element selected { background-color: #704898; text-color: #ffffff; }
+element-text { text-color: inherit; }

@@ -1,0 +1,16 @@
+* {
+font-family: "JetBrainsMono Nerd Font", monospace;
+font-size: 12px;
+font-weight: bold;
+border: none;
+border-radius: 0px;
+}
+window#waybar { background-color: #1d2638; color: #f0f4ff; border: 1px solid #5275bd; }
+#workspaces { margin-left: 10px; }
+#workspaces button { padding: 0 6px; color: #8299ca; background: transparent; }
+#workspaces button.active { color: #ffffff; }
+#workspaces button.urgent { color: #f08091; }
+#workspaces button:hover { color: #b8d0ff; background: transparent; }
+#clock { color: #f0f4ff; }
+#custom-power { color: #b8d0ff; padding: 0 10px; margin-right: 14px; }
+#custom-power:hover { color: #ffffff; }

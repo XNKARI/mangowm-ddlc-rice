@@ -1,0 +1,126 @@
+{
+  "$schema": "https://github.com",
+  "logo": {
+    "source": "arch",
+    "color": {
+      "1": "38;2;157;123;216",
+      "2": "38;2;157;123;216"
+    },
+    "padding": {
+      "top": 2,
+      "left": 2
+    }
+  },
+  "display": {
+    "separator": "➜  ",
+    "color": {
+      "title": "38;2;214;194;245",
+      "keys": "38;2;157;123;216",
+      "output": "38;2;242;237;250",
+      "separator": "38;2;110;82;163"
+    }
+  },
+  "modules": [
+    "title",
+    {
+      "type": "custom",
+      "format": "┌────────────────────────────── ■ SYSTEM ■ ──────────────────────────────┐",
+      "outputColor": "38;2;110;82;163"
+    },
+    {
+      "type": "os",
+      "key": " OS "
+    },
+    {
+      "type": "host",
+      "key": " Host "
+    },
+    {
+      "type": "kernel",
+      "key": " Kernel "
+    },
+    {
+      "type": "uptime",
+      "key": " Uptime "
+    },
+    {
+      "type": "packages",
+      "key": " Packages "
+    },
+    {
+      "type": "shell",
+      "key": " Shell "
+    },
+    {
+      "type": "custom",
+      "format": "├────────────────────────────── ■ DESIGN ■ ──────────────────────────────┤",
+      "outputColor": "38;2;110;82;163"
+    },
+    {
+      "type": "display",
+      "key": " Display "
+    },
+    {
+      "type": "de",
+      "key": " Desktop "
+    },
+    {
+      "type": "wm",
+      "key": " Window Mgr "
+    },
+    {
+      "type": "wmtheme",
+      "key": " WM Theme "
+    },
+    {
+      "type": "theme",
+      "key": " Theme "
+    },
+    {
+      "type": "icons",
+      "key": " Icons "
+    },
+    {
+      "type": "cursor",
+      "key": " Cursor "
+    },
+    {
+      "type": "terminal",
+      "key": " Terminal "
+    },
+    {
+      "type": "terminalfont",
+      "key": " Term Font "
+    },
+    {
+      "type": "custom",
+      "format": "├───────────────────────────── ■ HARDWARE ■ ─────────────────────────────┤",
+      "outputColor": "38;2;110;82;163"
+    },
+    {
+      "type": "cpu",
+      "key": " CPU "
+    },
+    {
+      "type": "gpu",
+      "key": " GPU "
+    },
+    {
+      "type": "memory",
+      "key": " Memory "
+    },
+    {
+      "type": "swap",
+      "key": " Swap "
+    },
+    {
+      "type": "disk",
+      "key": " Disk (/) "
+    },
+    {
+      "type": "custom",
+      "format": "└────────────────────────────────────────────────────────────────────────┘",
+      "outputColor": "38;2;110;82;163"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+root_color=0x241419ff
+border_color=0x8f4058ff
+drop_color=0xd9899f55
+split_color=0xe7a2b3ff
+focus_color=0xff7f9eff
+maximized_screen_color=0xf0bd6aff
+urgent_color=0xd94f70ff
+scratchpad_color=0x6b3f53ff
+global_color=0xef7d9dff
+overlay_color=0xa85a75ff

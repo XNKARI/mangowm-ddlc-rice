@@ -1,0 +1,10 @@
+configuration { font: "JetBrainsMono Nerd Font 11"; }
+* { bg: #141f1bf5; fg: #e5f7ed; accent: #a6e8c1; border: #4a9b74; selected: #317b58; }
+window { background-color: #141f1bf5; border: 2px; border-color: #4a9b74; border-radius: 10px; width: 22%; }
+mainbox { background-color: #141f1bf5; padding: 6px; children: [ listview ]; }
+listview { background-color: #141f1bf5; columns: 1; lines: 4; spacing: 3px; fixed-height: true; }
+element { orientation: horizontal; padding: 4px 8px; border: 0; border-radius: 6px; background-color: transparent; text-color: #e5f7ed; }
+element selected { background-color: #317b58; text-color: #ffffff; }
+element-icon { size: 3.5em; background-color: transparent; }
+element-text { background-color: transparent; text-color: #e5f7ed; vertical-align: 0.5; padding: 0 0 0 10px; font: "JetBrainsMono Nerd Font 12"; }
+element-text selected { text-color: #ffffff; }
